@@ -1,0 +1,29 @@
+{
+    "enabled": true,
+    "difficulty": "Advanced",
+    "pattern": {
+        "id": "preset-funky-1793455685370",
+        "name": "Funky 16ths",
+        "difficulty": "Advanced",
+        "pattern": [
+            "D",
+            "-",
+            "D",
+            "U",
+            "-",
+            "D",
+            "U",
+            "D",
+            "-",
+            "U",
+            "D",
+            "-",
+            "D",
+            "U",
+            "-",
+            "U"
+        ]
+    },
+    "patternId": "preset-funky-1793455685370",
+    "freeEdit": false
+}

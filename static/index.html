@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="A premium, precise, fast and interactive web metronome powered by FastAPI and Web Audio API.">
     <title>Premium Web Metronome</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=22">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -41,6 +41,7 @@
                 </select>
             </div>
         </div>
+
 
         <div class="speed-trainer-panel">
             <div class="trainer-header">
@@ -85,6 +86,52 @@
             </div>
         </div>
 
+        <div class="lesson-panel">
+            <div class="trainer-header">
+                <span>Learning Lesson</span>
+                <label class="switch">
+                    <input type="checkbox" id="lessonToggle">
+                    <span class="slider-toggle round"></span>
+                </label>
+            </div>
+            <div class="lesson-settings" id="lessonSettings" style="display: none;">
+                <div class="lesson-input-row">
+                    <div class="lesson-input">
+                        <label>Difficulty</label>
+                        <select id="lessonDifficulty" class="styled-select">
+                            <option value="All">All Levels</option>
+                            <option value="Beginner">Beginner</option>
+                            <option value="Intermediate">Intermediate</option>
+                            <option value="Advanced">Advanced</option>
+                        </select>
+                    </div>
+                    <div class="lesson-input">
+                        <label>Pattern</label>
+                        <button id="newPatternBtn" class="control-btn new-pattern-btn">Random</button>
+                    </div>
+                    <div class="lesson-input">
+                        <label>Free Edit</label>
+                        <button id="freeEditBtn" class="control-btn new-pattern-btn" aria-pressed="false">Off</button>
+                    </div>
+                </div>
+                <div class="lesson-input-row">
+                    <div class="lesson-input" style="flex: 1 1 100%;">
+                        <label>Preset Pattern</label>
+                        <select id="presetPatternSelect" class="styled-select">
+                            <option value="">— Choose a preset —</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="lesson-info">
+                    <span id="lessonName">No lesson selected</span>
+                    <span id="lessonDifficultyBadge" class="diff-badge"></span>
+                </div>
+                <div class="pattern-grid" id="patternGrid">
+                    <!-- 16th note slots rendered by JS -->
+                </div>
+            </div>
+        </div>
+
         <button id="playBtn" class="play-btn">PLAY</button>
     </div>
 
@@ -97,9 +144,29 @@
             </div>
             
             <div class="settings-scroll">
-                <!-- First Beat -->
+                <!-- Sound Set -->
                 <div class="settings-section">
-                    <h3>First Beat</h3>
+                    <h3>Sound Set</h3>
+                    <div class="form-row">
+                        <label>Preset</label>
+                        <select id="soundSetSelect" class="styled-select">
+                            <option value="classic">Classic Click</option>
+                            <option value="wood">Wood Block</option>
+                            <option value="cowbell">Cowbell</option>
+                            <option value="beep">Beep</option>
+                            <option value="drum">Drum</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>Reverb</label>
+                        <input type="range" id="reverbMix" min="0" max="1" step="0.05" value="0.15" class="slider">
+                        <span id="reverbMixValue" class="volume-value">15%</span>
+                    </div>
+                </div>
+                <!-- First Beat (accent) -->
+                <div class="settings-section">
+                    <h3>First Beat <span class="section-hint">(accent · red)</span></h3>
                     <div class="form-row">
                         <label>Wave Type</label>
                         <select id="fbType" class="styled-select">
@@ -192,6 +259,6 @@
         </div>
     </div>
     
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=22"></script>
 </body>
 </html>

@@ -17,22 +17,35 @@ SETTINGS_FILE = "settings.json"
 DEFAULT_SETTINGS = {
     "firstBeat": {
         "type": "triangle",
-        "frequency": 800,
+        "frequency": 1100,
         "volume": 1.0,
         "percussiveDrop": True
     },
     "mainBeat": {
         "type": "sine",
-        "frequency": 1000,
-        "volume": 1.0,
-        "percussiveDrop": False
+        "frequency": 850,
+        "volume": 0.9,
+        "percussiveDrop": True
     },
     "subBeat": {
         "type": "sine",
         "frequency": 600,
-        "volume": 0.3,
+        "volume": 0.5,
         "percussiveDrop": False
-    }
+    },
+    "bpm": 80,
+    "soundSet": "classic",
+    "reverbMix": 0.15
+}
+
+# Learning Lesson (guitar strumming patterns) persistence
+LEARNING_FILE = "learning.json"
+DEFAULT_LEARNING = {
+    "enabled": False,
+    "difficulty": "All",
+    "patternId": None,
+    "pattern": None,
+    "freeEdit": False
 }
 
 @app.get("/api/settings")
@@ -50,6 +63,23 @@ async def save_settings(request: Request):
     settings = await request.json()
     with open(SETTINGS_FILE, "w") as f:
         json.dump(settings, f, indent=4)
+    return {"status": "success"}
+
+@app.get("/api/learning")
+async def get_learning():
+    if os.path.exists(LEARNING_FILE):
+        with open(LEARNING_FILE, "r") as f:
+            try:
+                return json.load(f)
+            except json.JSONDecodeError:
+                return DEFAULT_LEARNING
+    return DEFAULT_LEARNING
+
+@app.post("/api/learning")
+async def save_learning(request: Request):
+    learning = await request.json()
+    with open(LEARNING_FILE, "w") as f:
+        json.dump(learning, f, indent=4)
     return {"status": "success"}
 
 if __name__ == "__main__":

@@ -23,9 +23,11 @@ body {
     color: var(--text-main);
     display: flex;
     justify-content: center;
-    align-items: center;
+    align-items: flex-start;
     min-height: 100vh;
-    overflow: hidden;
+    padding: 40px 0;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 .glass-panel {
@@ -403,6 +405,123 @@ input:checked + .slider-toggle:before {
     text-shadow: 0 0 10px rgba(255, 79, 106, 0.5);
 }
 
+#strumText.muted {
+    color: rgba(255, 255, 255, 0.4);
+    font-style: italic;
+    text-shadow: none;
+}
+
+/* Learning Lesson Panel */
+.lesson-panel {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 15px 12px;
+    margin-bottom: 30px;
+}
+
+.lesson-settings {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--glass-border);
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.lesson-input-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.lesson-input {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    flex: 0 0 auto;
+}
+
+#lessonDifficulty {
+    width: 120px;
+}
+
+.lesson-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+}
+
+.lesson-info #lessonName {
+    font-weight: 600;
+    color: var(--text-main);
+    font-size: 0.95rem;
+}
+
+.diff-badge {
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.diff-badge.beginner { background: rgba(76, 175, 80, 0.2); color: #4caf50; border: 1px solid rgba(76, 175, 80, 0.4); }
+.diff-badge.intermediate { background: rgba(255, 152, 0, 0.2); color: #ff9800; border: 1px solid rgba(255, 152, 0, 0.4); }
+.diff-badge.advanced { background: rgba(244, 67, 54, 0.2); color: #f44336; border: 1px solid rgba(244, 67, 54, 0.4); }
+
+.pattern-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.pattern-slot {
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    cursor: pointer;
+    user-select: none;
+}
+.pattern-slot:hover { filter: brightness(1.4); }
+
+.pattern-slot.down { color: var(--primary); border-color: var(--primary); background: rgba(79, 138, 255, 0.15); }
+.pattern-slot.up { color: var(--accent); border-color: var(--accent); background: rgba(255, 79, 106, 0.15); }
+.pattern-slot.rest { color: rgba(255, 255, 255, 0.25); border-style: dashed; background: rgba(255, 255, 255, 0.02); }
+.pattern-slot.ghost { color: rgba(255, 255, 255, 0.45); border-style: dotted; background: rgba(255, 255, 255, 0.04); font-size: 0.7rem; letter-spacing: -1px; }
+.pattern-slot.active { transform: scale(1.15); box-shadow: 0 0 12px var(--primary); }
+.pattern-slot.active.down { box-shadow: 0 0 12px var(--primary); }
+.pattern-slot.active.up { box-shadow: 0 0 12px var(--accent); }
+
+.control-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+}
+.new-pattern-btn {
+    min-width: 52px;
+    font-size: 0.85rem;
+    padding: 6px 8px;
+    align-self: center;
+}
+
 /* Header / Settings Button */
 .settings-btn {
     position: absolute;
@@ -495,6 +614,15 @@ input:checked + .slider-toggle:before {
     font-size: 1.1rem;
     border-bottom: 1px solid var(--glass-border);
     padding-bottom: 5px;
+}
+
+.settings-section h3 .section-hint {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
+    margin-left: 6px;
 }
 
 .form-row {
