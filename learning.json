@@ -1,29 +1,22 @@
 {
     "enabled": true,
-    "difficulty": "Advanced",
+    "difficulty": "Intermediate",
     "pattern": {
-        "id": "preset-funky-1793455685370",
-        "name": "Funky 16ths",
-        "difficulty": "Advanced",
+        "id": "rnd-1796160867424-5251",
+        "name": "Random 8th notes",
+        "difficulty": "Intermediate",
+        "stepsPerBeat": 2,
         "pattern": [
             "D",
             "-",
             "D",
             "U",
-            "-",
             "D",
             "U",
             "D",
-            "-",
-            "U",
-            "D",
-            "-",
-            "D",
-            "U",
-            "-",
-            "U"
+            "."
         ]
     },
-    "patternId": "preset-funky-1793455685370",
+    "patternId": "rnd-1796160867424-5251",
     "freeEdit": false
 }

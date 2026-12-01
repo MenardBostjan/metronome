@@ -13,6 +13,7 @@ A premium, precise, web metronome powered by FastAPI and the Web Audio API, with
 - **Speed Trainer** — auto-increases BPM every N bars up to a target
 - **Strum Guide** — visual down/up strumming indicator
 - **Learning Lesson** — random guitar strumming patterns as a practice lesson
+- **Collapsible tools** — a menu button shows/hides the advanced tools on any screen (expanded on desktop, collapsed on phones)
 
 ## Sound Settings
 
@@ -32,27 +33,32 @@ with **SAVE SETTINGS**.
 
 Toggle **Learning Lesson** on to practice guitar strumming patterns.
 
-- The grid is **4 columns × 4 rows** (16 slots)
-- Every slot follows the hand's continuous motion: even slots are downstrokes, odd slots are upstrokes (so each row reads `D U D U`)
-- **Difficulty** — Beginner / Intermediate / Advanced / All; controls how many slots become rests (more rests = harder)
-- **Preset Pattern** — choose from well-known strumming patterns (Basic Downstrokes, Eighth Notes, Campfire, Classic Rock, Pop Strum, Folk, Reggae Skank, Island Strum, Rumba, Funky 16ths, Ballad, Shuffle)
-- **Free Edit** — toggle on to place any symbol (D, U, —, .) on any beat; off keeps the hand-motion direction locked
+- Every pattern is one bar of 4/4 and carries its own grid: **8th notes**, **16th notes**, or **triplets** (shuffle)
+- Lesson timing follows the pattern's grid, so an 8th-note pattern is heard as 8th notes and a shuffle is heard in triplets — even when the metronome's **Subdivision** control is set to something else
+- The grid uses 4 slots per row; the number of rows depends on the pattern length (8th-note patterns = 2 rows, triplets = 3 rows, 16th-note patterns = 4 rows)
+- The hand moves continuously: on straight grids even slots are downstrokes and odd slots are upstrokes. On triplet/shuffle grids the beat and middle split continue downward while the third split is the swung upstroke
+- **Difficulty** — Beginner / Intermediate / Advanced / All; controls the Random generator's grid and density. A preset keeps its own grade
+- **Preset Pattern** — accurate, well-known patterns: Quarter-Note Downstrokes, Eighth-Note Strum, Down, Down-Up, Old Faithful, Pop Rock, Island Strum, Muted Groove, Ballad, Rumba, Reggae Skank, Sixteenth-Note Strum, Funky 16ths, Shuffle
+- **Free Edit** — toggle on to place any symbol (D, U, —, .) on any slot; off keeps the hand-motion direction locked
 - Click any slot to cycle it: strum → rest (`—`) → ghost (`.`) → strum
 - Ghost strum (`.`) is a muted, cut-short strum (plays a quiet, percussive tick)
-- Only strummed slots produce sound; rests are silent, ghost strums are quiet
-- Only strummed slots produce sound; rests are silent
+- Rests are silent, but the hand keeps moving through them
 - Pattern grid highlights the active slot as you play
 - Lesson state (enabled, difficulty, pattern) is saved automatically
 
-Strumming is one unbroken motion, so the direction alternates on every slot: even slots are
-downstrokes, odd slots are upstrokes. A rest (`—`) means the hand moves but does not strum,
-which is a real technique (skipping an upstroke or downstroke).
+The direction always comes from the strumming hand's continuous motion, not from an arbitrary
+sequence. A rest (`—`) means the hand moves but does not touch the strings, which is a real
+technique (a missed downstroke or upstroke).
 
 ```
-D U D U
-D — D U
-— U D U
-D U — U
+Eighth-note grid (Old Faithful)
+D — D U — U D U
+
+Sixteenth-note grid (Funky 16ths)
+D . D U — U . U D . D U — U . U
+
+Triplet/shuffle grid (Shuffle)
+D — U D — U D — U D — U
 ```
 
 

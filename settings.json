@@ -1,23 +1,23 @@
 {
     "firstBeat": {
         "type": "triangle",
-        "frequency": 900,
-        "volume": 1,
-        "percussiveDrop": true
+        "frequency": 1000,
+        "volume": 0.9,
+        "percussiveDrop": false
     },
     "mainBeat": {
-        "type": "triangle",
-        "frequency": 700,
+        "type": "sawtooth",
+        "frequency": 800,
         "volume": 0.8,
-        "percussiveDrop": true
+        "percussiveDrop": false
     },
     "subBeat": {
-        "type": "sine",
-        "frequency": 500,
+        "type": "sawtooth",
+        "frequency": 600,
         "volume": 0.4,
-        "percussiveDrop": true
+        "percussiveDrop": false
     },
-    "bpm": 80,
+    "bpm": 84,
     "soundSet": "custom",
     "reverbMix": 1
 }

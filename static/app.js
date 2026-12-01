@@ -25,29 +25,114 @@ let notesInQueue = [];
 let lessonEnabled = false;
 let lessonDifficulty = "All";
 let currentPattern = null;
+let lessonStep = 0;
 let freeEdit = false;
 const patternSlots = [];
 
-// The lesson grid is 4 columns x 4 rows. Strumming is one continuous hand
-// motion, so every row reads Down, Up, Down, Up and never resets between rows.
+// Patterns are laid out 4 slots per row. Each pattern has its own step grid:
+// 2 = eighth notes, 3 = triplets (shuffle), 4 = sixteenth notes. Timing is
+// taken from the pattern, not from the metronome's Subdivision control, so
+// every slot is actually heard and the hand always moves at the right speed.
 const PATTERN_COLUMNS = 4;
-const PATTERN_ROWS = 4;
+const PATTERN_BEATS = 4;
 
-// Well-known guitar strumming patterns (16 slots, 4 bars of 4).
+// Well-known guitar strumming patterns, one bar of 4/4 each.
+// D = downstroke, U = upstroke, - = rest (hand moves, no contact),
+// . = ghost/muted strum. Directions follow the strumming hand's continuous
+// motion: on straight grids downs fall on even slots and ups on odd slots; on
+// triplet grids the beat and middle split continue downward while the third
+// split is the swung upstroke.
 const STRUM_PATTERNS = [
-    { id: "basic-downs", name: "Basic Downstrokes", difficulty: "Beginner", pattern: ["D","-","-","-","D","-","-","-","D","-","-","-","D","-","-","-"] },
-    { id: "eighths", name: "Eighth Notes", difficulty: "Beginner", pattern: ["D","U","D","U","D","U","D","U","D","U","D","U","D","U","D","U"] },
-    { id: "campfire", name: "Campfire", difficulty: "Beginner", pattern: ["D","U","-","U","D","U","-","U","D","U","-","U","D","U","-","U"] },
-    { id: "classic-rock", name: "Classic Rock", difficulty: "Beginner", pattern: ["D","-","D","U","-","U","D","-","D","-","D","U","-","U","D","-"] },
-    { id: "pop-strum", name: "Pop Strum", difficulty: "Intermediate", pattern: ["D","D","U","U","D","U","-","-","D","D","U","U","D","U","-","-"] },
-    { id: "folk", name: "Folk Strum", difficulty: "Intermediate", pattern: ["D","-","D","U","D","U","-","U","D","-","D","U","D","U","-","U"] },
-    { id: "reggae", name: "Reggae Skank", difficulty: "Intermediate", pattern: ["-","-","D","U","-","-","D","U","-","-","D","U","-","-","D","U"] },
-    { id: "island", name: "Island Strum", difficulty: "Intermediate", pattern: ["D","D","U","-","U","D","U","-","D","D","U","-","U","D","U","-"] },
-    { id: "rumba", name: "Rumba", difficulty: "Intermediate", pattern: ["D","-","D","U","-","D","U","D","-","U","D","-","D","U","-","U"] },
-    { id: "funky", name: "Funky 16ths", difficulty: "Advanced", pattern: ["D","-","D","U","-","D","U","D","-","U","D","-","D","U","-","U"] },
-    { id: "ballad", name: "Ballad", difficulty: "Advanced", pattern: ["D","-","-","U","D","-","U","-","D","-","-","U","D","-","U","-"] },
-    { id: "shuffle", name: "Shuffle", difficulty: "Advanced", pattern: ["D","-","-","D","-","U","D","-","-","D","-","U","D","-","-","D"] },
+    { id: "basic-downs", name: "Quarter-Note Downstrokes", difficulty: "Beginner", stepsPerBeat: 2,
+      pattern: ["D","-","D","-","D","-","D","-"] },
+    { id: "eighths", name: "Eighth-Note Strum", difficulty: "Beginner", stepsPerBeat: 2,
+      pattern: ["D","U","D","U","D","U","D","U"] },
+    { id: "down-down-up", name: "Down, Down-Up", difficulty: "Beginner", stepsPerBeat: 2,
+      pattern: ["D","-","D","U","D","-","D","U"] },
+    { id: "old-faithful", name: "Old Faithful", difficulty: "Beginner", stepsPerBeat: 2,
+      pattern: ["D","-","D","U","-","U","D","U"] },
+    { id: "pop-rock", name: "Pop Rock", difficulty: "Beginner", stepsPerBeat: 2,
+      pattern: ["D","-","D","U","D","U","D","U"] },
+    { id: "island", name: "Island Strum", difficulty: "Intermediate", stepsPerBeat: 2,
+      pattern: ["D","U","-","U","D","U","-","U"] },
+    { id: "muted-groove", name: "Muted Groove", difficulty: "Intermediate", stepsPerBeat: 2,
+      pattern: ["D",".","D","U",".","U","D","U"] },
+    { id: "ballad", name: "Ballad", difficulty: "Intermediate", stepsPerBeat: 2,
+      pattern: ["D","-","-","U","-","U","D","-"] },
+    { id: "rumba", name: "Rumba", difficulty: "Intermediate", stepsPerBeat: 2,
+      pattern: ["D","U","D","U",".","U","D","U"] },
+    { id: "reggae", name: "Reggae Skank", difficulty: "Intermediate", stepsPerBeat: 2,
+      pattern: ["-","U","-","U","-","U","-","U"] },
+    { id: "sixteenths", name: "Sixteenth-Note Strum", difficulty: "Advanced", stepsPerBeat: 4,
+      pattern: ["D","U","D","U","D","U","D","U","D","U","D","U","D","U","D","U"] },
+    { id: "funky", name: "Funky 16ths", difficulty: "Advanced", stepsPerBeat: 4,
+      pattern: ["D",".","D","U","-","U",".","U","D",".","D","U","-","U",".","U"] },
+    { id: "shuffle", name: "Shuffle", difficulty: "Advanced", stepsPerBeat: 3,
+      pattern: ["D","-","U","D","-","U","D","-","U","D","-","U"] },
 ];
+
+const GRID_LABELS = { 2: "8th notes", 3: "Triplet shuffle", 4: "16th notes" };
+
+function getStepsPerBeat(pattern) {
+    const value = pattern && pattern.stepsPerBeat;
+    return (value === 2 || value === 3 || value === 4) ? value : 2;
+}
+
+// Which way the hand is travelling at a given slot. This is what "locked"
+// editing and the strum guide use, so a stroke can never fight the motion.
+function strokeDirection(pattern, index) {
+    const stepsPerBeat = getStepsPerBeat(pattern);
+    if (stepsPerBeat === 3) {
+        return (index % 3 === 2) ? "U" : "D";
+    }
+    return (index % 2 === 0) ? "D" : "U";
+}
+
+// Old saved lessons did not store a grid; infer it from the pattern length.
+function normalizePattern(pattern) {
+    if (!pattern || !Array.isArray(pattern.pattern) || pattern.pattern.length === 0) {
+        return null;
+    }
+    const clean = pattern.pattern.map(stroke => (typeof stroke === "string" ? stroke : "-"));
+    let stepsPerBeat = pattern.stepsPerBeat;
+    if (stepsPerBeat !== 2 && stepsPerBeat !== 3 && stepsPerBeat !== 4) {
+        const length = clean.length;
+        if (length === 12) stepsPerBeat = 3;
+        else if (length === 6 || length === 8) stepsPerBeat = 2;
+        else stepsPerBeat = 4;
+    }
+    return Object.assign({}, pattern, {
+        stepsPerBeat: stepsPerBeat,
+        pattern: clean,
+        difficulty: pattern.difficulty || "Intermediate"
+    });
+}
+
+function strokeInfo(pattern, stroke, index) {
+    if (stroke === "D") return { text: "⬇", className: "down" };
+    if (stroke === "U") return { text: "⬆", className: "up" };
+    if (stroke === ".D") return { text: ".⬇", className: "ghost" };
+    if (stroke === ".U") return { text: ".⬆", className: "ghost" };
+    if (stroke === ".") {
+        const dir = strokeDirection(pattern, index);
+        return { text: dir === "D" ? ".⬇" : ".⬆", className: "ghost" };
+    }
+    return { text: "—", className: "rest" };
+}
+
+function isGhostStroke(stroke) {
+    return stroke === "." || stroke === ".D" || stroke === ".U";
+}
+
+// In lesson mode the pattern's own grid drives the scheduler. This means an
+// eighth-note pattern is heard as eighth notes and a shuffle is heard in
+// triplets, even if the metronome's subdivision is set to something else.
+function getActiveSubdivision() {
+    if (lessonEnabled && currentPattern) {
+        return getStepsPerBeat(currentPattern);
+    }
+    return subdivision;
+}
 
 // Sound Settings State
 let soundSettings = {
@@ -155,12 +240,15 @@ function loadLearning() {
         .then(data => {
             lessonEnabled = data.enabled === true;
             lessonDifficulty = data.difficulty || "All";
-            currentPattern = data.pattern || null;
+            currentPattern = normalizePattern(data.pattern);
             freeEdit = data.freeEdit === true;
 
             lessonToggle.checked = lessonEnabled;
             lessonSettings.style.display = lessonEnabled ? 'block' : 'none';
             lessonDifficultySelect.value = lessonDifficulty;
+            if (!currentPattern && lessonEnabled) {
+                currentPattern = generateRandomPattern();
+            }
             if (currentPattern) renderPattern(currentPattern);
             applyFreeEditUI();
         })
@@ -220,6 +308,7 @@ const strumText = document.getElementById('strumText');
 const lessonToggle = document.getElementById('lessonToggle');
 const lessonSettings = document.getElementById('lessonSettings');
 const lessonDifficultySelect = document.getElementById('lessonDifficulty');
+const lessonGridInfo = document.getElementById('lessonGridInfo');
 const newPatternBtn = document.getElementById('newPatternBtn');
 const presetPatternSelect = document.getElementById('presetPatternSelect');
 const freeEditBtn = document.getElementById('freeEditBtn');
@@ -242,6 +331,10 @@ if (freeEditBtn) {
 const lessonNameEl = document.getElementById('lessonName');
 const lessonDifficultyBadge = document.getElementById('lessonDifficultyBadge');
 const patternGrid = document.getElementById('patternGrid');
+
+// Mobile menu
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const advancedControls = document.getElementById('advancedControls');
 
 // Modal UI Elements
 const settingsModal = document.getElementById('settingsModal');
@@ -358,8 +451,13 @@ function playBeat(setting, time, kind) {
 
 // Scheduler functions
 function scheduleNote(beatNumber, subBeatNumber, time) {
-    // Queue note for precise visual synchronization
-    notesInQueue.push({ beat: beatNumber, subBeat: subBeatNumber, time: time });
+    // In lesson mode the pattern advances as one continuous sequence, so every
+    // slot is reached even if the time signature changes. The slot index is
+    // stored with the queued note so the visuals use exactly the same slot.
+    const lessonSlotIndex = (lessonEnabled && currentPattern && currentPattern.pattern.length)
+        ? (lessonStep % currentPattern.pattern.length)
+        : -1;
+    notesInQueue.push({ beat: beatNumber, subBeat: subBeatNumber, time: time, slotIndex: lessonSlotIndex });
 
     // Determine which sound setting applies to this slot
     let setting, kind;
@@ -374,15 +472,14 @@ function scheduleNote(beatNumber, subBeatNumber, time) {
         kind = 'sub';
     }
 
-    // When learning lesson is active, skip sound on rests and play ghost strums muted
+    // When learning lesson is active, play the pattern's own grid. Rests are
+    // silent, ghost strums are muted, and every other slot is a real strum.
     if (lessonEnabled && currentPattern) {
-        const totalSlots = beatsPerBar * subdivision;
-        const slotIndex = Math.floor(((beatNumber * subdivision + subBeatNumber) / totalSlots) * currentPattern.pattern.length);
-        const stroke = currentPattern.pattern[slotIndex];
-        if (stroke === '-') {
+        const stroke = lessonSlotIndex >= 0 ? currentPattern.pattern[lessonSlotIndex] : '-';
+        if (!stroke || stroke === '-') {
             return; // no sound on rests
         }
-        if (stroke === '.' || stroke === '.D' || stroke === '.U') {
+        if (isGhostStroke(stroke)) {
             ensureAudio();
             const ghostSetting = {
                 type: setting.type,
@@ -393,6 +490,10 @@ function scheduleNote(beatNumber, subBeatNumber, time) {
             playBeat(ghostSetting, time, 'ghost');
             return;
         }
+        // Only real down/up strokes make a normal sound.
+        if (stroke !== 'D' && stroke !== 'U') {
+            return;
+        }
     }
 
     // Audio playback
@@ -401,13 +502,15 @@ function scheduleNote(beatNumber, subBeatNumber, time) {
 }
 
 function nextNote() {
+    const stepsPerBeat = getActiveSubdivision();
     const secondsPerBeat = 60.0 / bpm;
-    const secondsPerSubdivision = secondsPerBeat / subdivision;
+    const secondsPerSubdivision = secondsPerBeat / stepsPerBeat;
     
     nextNoteTime += secondsPerSubdivision;
     currentSubdivisionBeat++;
+    if (lessonEnabled && currentPattern) lessonStep++;
     
-    if (currentSubdivisionBeat === subdivision) {
+    if (currentSubdivisionBeat >= stepsPerBeat) {
         currentSubdivisionBeat = 0;
         currentBeat++;
         
@@ -438,53 +541,54 @@ function scheduler() {
 }
 
 // Learning Lesson functions
-// Chance that a slot is a rest (hand moves but does not strum), by difficulty.
-const REST_CHANCE = {
-    Beginner: 0.15,
-    Intermediate: 0.28,
-    Advanced: 0.4,
+// Random patterns are generated on a musical grid (8th or 16th notes) instead
+// of always using sixteenths, so the learner practises every subdivision.
+const DIFFICULTY_PROFILES = {
+    Beginner: { grids: [2], restChance: 0.18, ghostChance: 0.04 },
+    Intermediate: { grids: [2, 4], restChance: 0.26, ghostChance: 0.10 },
+    Advanced: { grids: [2, 4, 4], restChance: 0.34, ghostChance: 0.18 },
 };
-const GHOST_CHANCE = {
-    Beginner: 0.08,
-    Intermediate: 0.14,
-    Advanced: 0.2,
-};
+const DIFFICULTY_ORDER = ["Beginner", "Intermediate", "Advanced"];
 
-// Build a 16-slot pattern where each 4-slot row is D U D U, then turn some
-// slots into rests. The stroke direction follows the hand's continuous motion,
-// so slot parity decides the direction: even = downstroke, odd = upstroke.
 function generateRandomPattern() {
-    const difficulty = lessonDifficulty === "All" ? "Intermediate" : lessonDifficulty;
-    const restChance = REST_CHANCE[difficulty] ?? REST_CHANCE.Intermediate;
-    const ghostChance = GHOST_CHANCE[difficulty] ?? GHOST_CHANCE.Intermediate;
-    const slots = PATTERN_COLUMNS * PATTERN_ROWS;
+    const difficulty = lessonDifficulty === "All"
+        ? DIFFICULTY_ORDER[Math.floor(Math.random() * DIFFICULTY_ORDER.length)]
+        : (DIFFICULTY_PROFILES[lessonDifficulty] ? lessonDifficulty : "Intermediate");
+    const profile = DIFFICULTY_PROFILES[difficulty];
+    const stepsPerBeat = profile.grids[Math.floor(Math.random() * profile.grids.length)];
+    const slots = PATTERN_BEATS * stepsPerBeat;
+    const gridPattern = { stepsPerBeat: stepsPerBeat };
     const pattern = [];
 
     for (let i = 0; i < slots; i++) {
-        // Always strum the downbeat so the pattern starts with a sound.
+        const direction = strokeDirection(gridPattern, i);
+        const isBeatStart = i % stepsPerBeat === 0;
+        // Keep downbeats more likely to sound; offbeats carry the syncopation.
+        const restChance = isBeatStart ? profile.restChance * 0.35 : profile.restChance;
+
         if (i !== 0 && Math.random() < restChance) {
             pattern.push('-');
-        } else if (i !== 0 && Math.random() < ghostChance) {
+        } else if (i !== 0 && Math.random() < profile.ghostChance) {
             pattern.push('.');
         } else {
-            pattern.push(i % 2 === 0 ? 'D' : 'U');
+            pattern.push(direction);
         }
     }
 
-    // Never leave a whole row silent, so the hand motion stays readable.
-    for (let row = 0; row < PATTERN_ROWS; row++) {
-        const start = row * PATTERN_COLUMNS;
-        const rowSlots = pattern.slice(start, start + PATTERN_COLUMNS);
-        if (rowSlots.every(stroke => stroke === '-')) {
-            const idx = start + (row % 2);
-            pattern[idx] = idx % 2 === 0 ? 'D' : 'U';
+    // Never leave a whole beat silent, so the hand motion stays readable.
+    for (let beat = 0; beat < PATTERN_BEATS; beat++) {
+        const start = beat * stepsPerBeat;
+        const beatStrokes = pattern.slice(start, start + stepsPerBeat);
+        if (beatStrokes.every(stroke => stroke === '-')) {
+            pattern[start] = strokeDirection(gridPattern, start);
         }
     }
 
     return {
         id: 'rnd-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
-        name: 'Strumming Pattern',
+        name: 'Random ' + (GRID_LABELS[stepsPerBeat] || 'strum'),
         difficulty: difficulty,
+        stepsPerBeat: stepsPerBeat,
         pattern: pattern,
     };
 }
@@ -492,14 +596,37 @@ function generateRandomPattern() {
 function pickRandomPattern() {
     currentPattern = generateRandomPattern();
     renderPattern(currentPattern);
+    resetLessonPosition();
     saveLearning();
 }
 
+function applyStrokeToSlot(slot, pattern, index) {
+    const info = strokeInfo(pattern, pattern.pattern[index], index);
+    slot.textContent = info.text;
+    slot.className = `pattern-slot ${info.className}`;
+    slot.dataset.index = index;
+}
+
 function renderPattern(pattern) {
+    pattern = normalizePattern(pattern);
+    if (!pattern) {
+        currentPattern = null;
+        patternGrid.innerHTML = '';
+        patternSlots.length = 0;
+        lessonNameEl.textContent = 'No lesson selected';
+        lessonDifficultyBadge.textContent = '';
+        lessonDifficultyBadge.className = 'diff-badge';
+        if (lessonGridInfo) lessonGridInfo.textContent = '';
+        return;
+    }
+
     currentPattern = pattern;
     lessonNameEl.textContent = pattern.name;
     lessonDifficultyBadge.textContent = pattern.difficulty;
-    lessonDifficultyBadge.className = `diff-badge ${pattern.difficulty.toLowerCase()}`;
+    lessonDifficultyBadge.className = `diff-badge ${String(pattern.difficulty).toLowerCase()}`;
+    if (lessonGridInfo) {
+        lessonGridInfo.textContent = GRID_LABELS[getStepsPerBeat(pattern)] || '';
+    }
 
     // Reflect the chosen preset in the dropdown (if any)
     if (presetPatternSelect) {
@@ -507,75 +634,33 @@ function renderPattern(pattern) {
         presetPatternSelect.value = match ? match.id : '';
     }
 
+    patternGrid.style.gridTemplateColumns = `repeat(${PATTERN_COLUMNS}, 1fr)`;
     patternGrid.innerHTML = '';
     patternSlots.length = 0;
     pattern.pattern.forEach((stroke, i) => {
         const slot = document.createElement('div');
-        slot.className = 'pattern-slot';
-        slot.dataset.index = i;
-        if (stroke === 'D') {
-            slot.textContent = '⬇';
-            slot.classList.add('down');
-        } else if (stroke === 'U') {
-            slot.textContent = '⬆';
-            slot.classList.add('up');
-        } else if (stroke === '.D') {
-            slot.textContent = '.⬇';
-            slot.classList.add('ghost');
-        } else if (stroke === '.U') {
-            slot.textContent = '.⬆';
-            slot.classList.add('ghost');
-        } else if (stroke === '.') {
-            slot.textContent = (i % 2 === 0 ? '.⬇' : '.⬆');
-            slot.classList.add('ghost');
-        } else {
-            slot.textContent = '—';
-            slot.classList.add('rest');
-        }
-        // Click to cycle: strum -> rest -> ghost (.) -> strum. Direction follows
-        // the hand's motion for that slot (even = down, odd = up).
+        applyStrokeToSlot(slot, pattern, i);
+
+        // Click to cycle: strum -> rest -> ghost (.) -> strum. When free edit
+        // is off, the direction comes from the hand's motion for that slot.
         slot.addEventListener('click', () => {
             const cur = currentPattern.pattern[i];
             let next;
             if (freeEdit) {
-                // Free edit: cycle through every symbol, including both ghost directions
+                // Free edit: cycle through every symbol, including ghost directions.
                 if (cur === 'D') next = 'U';
                 else if (cur === 'U') next = '-';
                 else if (cur === '-') next = '.D';
                 else if (cur === '.D') next = '.U';
                 else next = 'D';
             } else {
-                // Locked: direction follows hand motion
+                // Locked: the hand direction is fixed for this slot.
                 if (cur === '-') next = '.';
-                else if (cur === '.') next = (i % 2 === 0 ? 'D' : 'U');
+                else if (cur === '.') next = strokeDirection(currentPattern, i);
                 else next = '-';
             }
             currentPattern.pattern[i] = next;
-            if (next === 'D') {
-                slot.textContent = '⬇';
-                slot.classList.remove('up', 'rest', 'ghost');
-                slot.classList.add('down');
-            } else if (next === 'U') {
-                slot.textContent = '⬆';
-                slot.classList.remove('down', 'rest', 'ghost');
-                slot.classList.add('up');
-            } else if (next === '.D') {
-                slot.textContent = '.⬇';
-                slot.classList.remove('down', 'up', 'rest');
-                slot.classList.add('ghost');
-            } else if (next === '.U') {
-                slot.textContent = '.⬆';
-                slot.classList.remove('down', 'up', 'rest');
-                slot.classList.add('ghost');
-            } else if (next === '.') {
-                slot.textContent = (i % 2 === 0 ? '.⬇' : '.⬆');
-                slot.classList.remove('down', 'up', 'rest');
-                slot.classList.add('ghost');
-            } else {
-                slot.textContent = '—';
-                slot.classList.remove('down', 'up', 'ghost');
-                slot.classList.add('rest');
-            }
+            applyStrokeToSlot(slot, currentPattern, i);
             saveLearning();
         });
         patternGrid.appendChild(slot);
@@ -592,6 +677,16 @@ function clearPatternHighlight() {
 function highlightPatternSlot(index) {
     clearPatternHighlight();
     if (patternSlots[index]) patternSlots[index].classList.add('active');
+}
+
+// Restart the lesson from the top of the pattern when its timing changes.
+// The metronome keeps its clock; only the pattern position is rewound.
+function resetLessonPosition() {
+    lessonStep = 0;
+    if (!isPlaying) return;
+    currentBeat = 0;
+    currentSubdivisionBeat = 0;
+    notesInQueue = [];
 }
 
 // Visual drawing loop
@@ -623,29 +718,20 @@ function draw() {
         // Strum direction (learning lesson overrides default down/up)
         if (strumGuideEnabled) {
             if (lessonEnabled && currentPattern) {
-                // Map the note being played (not the scheduler's next note)
-                // to the 16-slot strumming pattern.
-                const totalSlots = beatsPerBar * subdivision;
-                const slotIndex = Math.min(
-                    currentPattern.pattern.length - 1,
-                    Math.floor(((b * subdivision + s) / totalSlots) * currentPattern.pattern.length)
-                );
-                const stroke = currentPattern.pattern[slotIndex];
+                // Use the slot the scheduler stored with this note, so visuals
+                // and audio always stay on the same step of the pattern.
+                const slotIndex = (typeof currentNote.slotIndex === 'number') ? currentNote.slotIndex : -1;
+                const stroke = slotIndex >= 0 ? currentPattern.pattern[slotIndex] : '-';
+                const info = strokeInfo(currentPattern, stroke, slotIndex);
 
-                if (stroke === 'D') {
+                if (info.className === 'down') {
                     strumText.textContent = '⬇ DOWN';
                     strumText.className = 'down';
-                } else if (stroke === 'U') {
+                } else if (info.className === 'up') {
                     strumText.textContent = '⬆ UP';
                     strumText.className = 'up';
-                } else if (stroke === '.D') {
-                    strumText.textContent = '.⬇ GHOST';
-                    strumText.className = 'muted';
-                } else if (stroke === '.U') {
-                    strumText.textContent = '.⬆ GHOST';
-                    strumText.className = 'muted';
-                } else if (stroke === '.') {
-                    strumText.textContent = (slotIndex % 2 === 0 ? '.⬇' : '.⬆') + ' GHOST';
+                } else if (info.className === 'ghost') {
+                    strumText.textContent = info.text + ' GHOST';
                     strumText.className = 'muted';
                 } else {
                     strumText.textContent = '—';
@@ -697,6 +783,7 @@ function togglePlay() {
         isPlaying = true;
         currentBeat = 0;
         currentSubdivisionBeat = 0;
+        lessonStep = 0;
         barsPassed = 0;
         notesInQueue = [];
         nextNoteTime = audioCtx.currentTime + 0.05;
@@ -795,22 +882,28 @@ strumToggle.addEventListener('change', (e) => {
 lessonToggle.addEventListener('change', (e) => {
     lessonEnabled = e.target.checked;
     lessonSettings.style.display = lessonEnabled ? 'block' : 'none';
+    if (lessonEnabled && !currentPattern) {
+        currentPattern = generateRandomPattern();
+        renderPattern(currentPattern);
+    }
     if (!lessonEnabled) {
         clearPatternHighlight();
         strumText.textContent = '-';
         strumText.className = '';
     }
+    resetLessonPosition();
     saveLearning();
 });
 
 lessonDifficultySelect.addEventListener('change', (e) => {
     lessonDifficulty = e.target.value;
-    if (currentPattern) {
-        currentPattern.difficulty = lessonDifficulty === "All" ? "Intermediate" : lessonDifficulty;
-        lessonDifficultyBadge.textContent = currentPattern.difficulty;
-        lessonDifficultyBadge.className = `diff-badge ${currentPattern.difficulty.toLowerCase()}`;
+    // Difficulty is a setting for the Random generator. Presets keep their
+    // own grade so selecting one never relabels the pattern inaccurately.
+    if (currentPattern && String(currentPattern.id).startsWith('rnd-')) {
+        pickRandomPattern();
+    } else {
+        saveLearning();
     }
-    saveLearning();
 });
 
 if (presetPatternSelect) {
@@ -819,15 +912,17 @@ if (presetPatternSelect) {
         if (!id) return;
         const preset = STRUM_PATTERNS.find(p => p.id === id);
         if (!preset) return;
-        currentPattern = {
+        currentPattern = normalizePattern({
             id: 'preset-' + preset.id + '-' + Date.now(),
             name: preset.name,
             difficulty: preset.difficulty,
+            stepsPerBeat: preset.stepsPerBeat,
             pattern: preset.pattern.slice()
-        };
+        });
         lessonDifficulty = preset.difficulty;
         lessonDifficultySelect.value = preset.difficulty;
         renderPattern(currentPattern);
+        resetLessonPosition();
         saveLearning();
     });
 }
@@ -881,6 +976,31 @@ settingsBtn.addEventListener('click', () => {
     populateSettingsForm();
     settingsModal.classList.add('show');
 });
+
+// Collapse/expand the advanced tools. Works on every screen size.
+function setToolsOpen(open) {
+    if (!advancedControls || !mobileMenuBtn) return;
+    advancedControls.classList.toggle('open', open);
+    mobileMenuBtn.classList.toggle('open', open);
+    mobileMenuBtn.setAttribute('aria-expanded', String(open));
+    mobileMenuBtn.setAttribute('aria-label', open ? 'Hide tools' : 'Show tools');
+}
+
+if (mobileMenuBtn && advancedControls) {
+    mobileMenuBtn.addEventListener('click', () => {
+        setToolsOpen(!advancedControls.classList.contains('open'));
+    });
+
+    // Start expanded on desktop (there is room) and collapsed on phones.
+    const desktopQuery = window.matchMedia('(min-width: 601px)');
+    setToolsOpen(desktopQuery.matches);
+    const syncToolsToViewport = (event) => setToolsOpen(event.matches);
+    if (desktopQuery.addEventListener) {
+        desktopQuery.addEventListener('change', syncToolsToViewport);
+    } else if (desktopQuery.addListener) {
+        desktopQuery.addListener(syncToolsToViewport);
+    }
+}
 
 closeSettingsBtn.addEventListener('click', () => {
     settingsModal.classList.remove('show');
