@@ -71,6 +71,22 @@ python main.py
 
 Then open `http://127.0.0.1:8000`.
 
+The app is served at `/` (the old `/static/index.html` URL redirects to it). To host
+it under a subpath such as `/metronome/`, proxy that prefix to the app and strip it
+(note the trailing slash in `proxy_pass`):
+
+```nginx
+location = /metronome { return 301 /metronome/; }
+
+location /metronome/ {
+    proxy_pass http://127.0.0.1:8000/;
+    proxy_set_header Host $host;
+}
+```
+
+All asset and API paths are relative, so the same build works at `/` locally and at
+`/metronome/` behind the proxy.
+
 ## Project structure
 
 - `main.py` — FastAPI backend (settings + learning lesson APIs)

@@ -1,17 +1,9 @@
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 import json
 import os
 app = FastAPI(title="Web Metronome API")
-
-# Mount the static directory to serve index.html, style.css, app.js
-app.mount("/static", StaticFiles(directory="static"), name="static")
-
-@app.get("/")
-async def root():
-    # Redirect root to the static index.html
-    return RedirectResponse(url="/static/index.html")
 
 SETTINGS_FILE = "settings.json"
 DEFAULT_SETTINGS = {
@@ -48,6 +40,18 @@ DEFAULT_LEARNING = {
     "freeEdit": False
 }
 
+# Serve the app at the site root (or at any reverse-proxy subpath such as
+# /metronome/) instead of exposing the internal /static/index.html URL.
+@app.get("/", include_in_schema=False)
+async def root():
+    return FileResponse("static/index.html", media_type="text/html")
+
+# Keep old bookmarks/links working. A relative redirect keeps the current
+# prefix, so /metronome/static/index.html goes to /metronome/.
+@app.get("/static/index.html", include_in_schema=False)
+async def legacy_index():
+    return RedirectResponse(url="../")
+
 @app.get("/api/settings")
 async def get_settings():
     if os.path.exists(SETTINGS_FILE):
@@ -81,6 +85,10 @@ async def save_learning(request: Request):
     with open(LEARNING_FILE, "w") as f:
         json.dump(learning, f, indent=4)
     return {"status": "success"}
+
+# Mount the static assets last so the explicit routes above (including the
+# legacy index redirect) take precedence.
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 if __name__ == "__main__":
     import uvicorn

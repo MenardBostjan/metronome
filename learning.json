@@ -2,21 +2,29 @@
     "enabled": true,
     "difficulty": "Intermediate",
     "pattern": {
-        "id": "rnd-1796160867424-5251",
-        "name": "Random 8th notes",
+        "id": "rnd-1796161913136-8317",
+        "name": "Random 16th notes",
         "difficulty": "Intermediate",
-        "stepsPerBeat": 2,
+        "stepsPerBeat": 4,
         "pattern": [
+            "D",
+            "U",
             "D",
             "-",
             "D",
             "U",
             "D",
             "U",
+            "-",
+            "U",
+            "-",
+            "-",
             "D",
-            "."
+            "U",
+            "D",
+            "-"
         ]
     },
-    "patternId": "rnd-1796160867424-5251",
+    "patternId": "rnd-1796161913136-8317",
     "freeEdit": false
 }

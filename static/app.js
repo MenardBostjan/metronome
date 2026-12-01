@@ -214,7 +214,7 @@ function ensureAudio() {
 }
 
 // Fetch initial settings
-fetch('/api/settings')
+fetch('api/settings')
     .then(res => res.json())
     .then(data => {
         if(data && data.firstBeat) {
@@ -235,7 +235,7 @@ fetch('/api/settings')
 
 // Load saved learning lesson state
 function loadLearning() {
-    fetch('/api/learning')
+    fetch('api/learning')
         .then(res => res.json())
         .then(data => {
             lessonEnabled = data.enabled === true;
@@ -276,7 +276,7 @@ function saveLearning() {
         patternId: currentPattern ? currentPattern.id : null,
         freeEdit: freeEdit
     };
-    fetch('/api/learning', {
+    fetch('api/learning', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -1018,7 +1018,7 @@ resetSettingsBtn.addEventListener('click', () => {
 });
 
 function persistSoundSettings() {
-    fetch('/api/settings', {
+    fetch('api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(soundSettings)
